@@ -1,15 +1,18 @@
 """AI connection (Google Gemini API).
 
-The UI should only use the three public functions at the bottom:
+The UI should only use these public functions:
     explain_slides(chunks, on_progress=None) -> ExplainResult
     explain_slides_stream(chunks)            -> yields each part when ready
     make_quiz(chunks, n=5)                   -> str
+    make_interactive_quiz(chunks, n=5)       -> list[dict]
     answer_question(chunks, question, language="English") -> str
 
 All of them raise AIError with a message that can be shown directly to the user.
 """
 from __future__ import annotations
 
+import json
+import random
 import time
 from dataclasses import dataclass
 from typing import Callable
@@ -23,6 +26,7 @@ class AIError(Exception):
 
 
 _client = None  # created once, on first use
+_cache: dict[str, str] = {}  # prompt -> answer, lives until the app restarts
 
 
 def _get_client():
@@ -50,6 +54,7 @@ def set_client(client) -> None:
     """Replace the real client (used by tests with a fake client)."""
     global _client
     _client = client
+    _cache.clear()
 
 
 def _error_code(error: Exception) -> int | None:
@@ -84,8 +89,8 @@ def _models_to_try() -> list[str]:
     return models
 
 
-def _ask(prompt: str) -> str:
-    """Send one prompt and return the text.
+def _ask_api(prompt: str) -> str:
+    """Send one prompt to the API and return the text (no cache).
 
     For each model (main, then fallback): try up to MAX_RETRIES times when the API is
     busy, rate-limited or times out. Wrong key / bad request errors stop immediately.
@@ -120,9 +125,25 @@ def _ask(prompt: str) -> str:
     raise AIError(_friendly_message(_error_code(last_error), last_error)) from last_error
 
 
+def _ask(prompt: str) -> str:
+    """Same prompt -> same saved answer, without a new API call."""
+    if prompt not in _cache:
+        _cache[prompt] = _ask_api(prompt)  # errors are not saved
+    return _cache[prompt]
+
+
 def _check_chunks(chunks: list[str]) -> None:
     if not chunks or not any(c.strip() for c in chunks):
         raise AIError("There is no text to send to the AI. Upload a PDF first.")
+
+
+def _spread_chunks(chunks: list[str]) -> list[str]:
+    """Chunks spread across the whole PDF (start, middle, end)."""
+    k = config.TOP_K_CHUNKS
+    if len(chunks) <= k:
+        return chunks
+    step = (len(chunks) - 1) / (k - 1) if k > 1 else 0
+    return [chunks[round(i * step)] for i in range(k)]
 
 
 # ---------- Public functions used by the UI ----------
@@ -173,21 +194,16 @@ def explain_slides_stream(chunks: list[str]):
 
 
 def make_quiz(chunks: list[str], n: int = 5) -> str:
-    """Likely exam questions with answers (English). Uses chunks spread across the
-    whole PDF (start, middle, end) so the quiz is not only about the first slides."""
+    """Likely exam questions with answers (English)."""
     _check_chunks(chunks)
     n = max(1, min(int(n), 20))
-    k = config.TOP_K_CHUNKS
-    if len(chunks) <= k:
-        picked = chunks
-    else:
-        step = (len(chunks) - 1) / (k - 1) if k > 1 else 0
-        picked = [chunks[round(i * step)] for i in range(k)]
-    return _ask(prompts.QUIZ_PROMPT.format(n=n, text="\n\n".join(picked)))
+    text = "\n\n".join(_spread_chunks(chunks))
+    # no cache: every click should give new questions
+    return _ask_api(prompts.QUIZ_PROMPT.format(n=n, text=text))
 
 
 def answer_question(chunks: list[str], question: str, language: str = "English") -> str:
-    """Answer a question about the PDF using only the most relevant chunks."""
+    """Answer a question about the PDF (whole text if small, else the relevant chunks)."""
     _check_chunks(chunks)
     question = (question or "").strip()
     if not question:
@@ -196,7 +212,50 @@ def answer_question(chunks: list[str], question: str, language: str = "English")
         raise AIError("The question is too long (max 1000 characters).")
     if language not in ("English", "Azerbaijani"):
         language = "English"
-    relevant = find_relevant_chunks(chunks, question, top_k=config.TOP_K_CHUNKS)
+
+    if sum(len(c) for c in chunks) <= config.FULL_TEXT_LIMIT:
+        relevant = chunks  # small PDF: no search needed
+    else:
+        try:
+            keywords = _ask(prompts.KEYWORDS_PROMPT.format(question=question))
+        except AIError:
+            keywords = ""  # search with the original question only
+        relevant = find_relevant_chunks(
+            chunks, f"{question} {keywords}", top_k=config.TOP_K_CHUNKS
+        )
+
     return _ask(prompts.QUESTION_PROMPT.format(
         language=language, question=question, text="\n\n".join(relevant)
     ))
+
+
+def make_interactive_quiz(chunks: list[str], n: int = 5) -> list[dict]:
+    """Multiple-choice quiz as a list of dicts."""
+    _check_chunks(chunks)
+    n = max(1, min(int(n), 20))
+    text = "\n\n".join(_spread_chunks(chunks))
+    # no cache: every click should give new questions
+    raw = _ask_api(prompts.INTERACTIVE_QUIZ_PROMPT.format(n=n, text=text))
+    try:
+        items = json.loads(raw[raw.find("["): raw.rfind("]") + 1])
+        quiz = []
+        for item in items:
+            options = [str(o) for o in item["options"]]
+            answer = int(item["answer"])
+            if len(options) != 4 or len(set(options)) != 4 or not 0 <= answer <= 3:
+                continue
+            correct = options[answer]
+            random.shuffle(options)  # the correct answer should not stay in one position
+            quiz.append({
+                "question": str(item["question"]),
+                "options": options,
+                "answer": options.index(correct),
+                "explanation_en": str(item["explanation_en"]),
+                "explanation_az": str(item["explanation_az"]),
+                "slide": int(item["slide"]),
+            })
+    except (ValueError, KeyError, TypeError) as e:
+        raise AIError("The quiz could not be created. Please try again.") from e
+    if not quiz:
+        raise AIError("The quiz could not be created. Please try again.")
+    return quiz[:n]
