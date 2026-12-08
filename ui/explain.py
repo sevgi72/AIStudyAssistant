@@ -54,11 +54,15 @@ def render(doc: Document) -> None:
             doc.explanation, doc.explanation_range = [], (start, end)
             area.empty()
             bar = st.progress(0.0, text=t("preparing", done=0, total=len(chunks)))
-            for done, part in enumerate(explain_slides_stream(chunks), start=1):
-                doc.explanation.append(part)  # saved at once: a rerun keeps what is ready
-                with area.container():
-                    _render(doc, doc.explanation, view)
-                bar.progress(done / len(chunks), text=t("preparing", done=done, total=len(chunks)))
+            note = st.empty()
+            stream = explain_slides_stream(chunks, on_retry=lambda: note.warning(t("retrying")))
+            with st.spinner(t("waiting_ai"), show_time=True):  # a running clock: not frozen
+                for done, part in enumerate(stream, start=1):
+                    note.empty()
+                    doc.explanation.append(part)  # saved at once: a rerun keeps what is ready
+                    with area.container():
+                        _render(doc, doc.explanation, view)
+                    bar.progress(done / len(chunks), text=t("preparing", done=done, total=len(chunks)))
             bar.empty()
             st.toast(t("done"), icon="✅")
         except (PdfError, AIError) as e:

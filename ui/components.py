@@ -89,7 +89,7 @@ def slide_expander(pages: list[str], number: int) -> None:
 def run_ai(spinner_text: str, action):
     """Run an AI action with a spinner. Shows the error and returns None if it fails."""
     try:
-        with st.spinner(spinner_text):
+        with st.spinner(spinner_text, show_time=True):
             return action()
     except (AIError, PdfError) as e:
         st.error(str(e))

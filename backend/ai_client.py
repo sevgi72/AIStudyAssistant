@@ -110,11 +110,13 @@ def _models_to_try() -> list[str]:
     return models
 
 
-def _ask_api(prompt: str, json_output: bool = False) -> str:
+def _ask_api(prompt: str, json_output: bool = False, on_retry: Callable[[], None] | None = None) -> str:
     """Send one prompt to the API and return the text (no cache).
 
     For each model (main, then fallback): try up to MAX_RETRIES times when the API is
     busy, rate-limited or times out. Wrong key / bad request errors stop immediately.
+    A request that failed only after a long wait goes straight to the fallback model,
+    so the student does not wait many minutes. `on_retry()` is called before a new try.
     """
     client = _get_client()
     last_error: Exception | None = None
@@ -122,8 +124,12 @@ def _ask_api(prompt: str, json_output: bool = False) -> str:
     if json_output:
         settings["response_mime_type"] = "application/json"
 
-    for model in _models_to_try():
+    models = _models_to_try()
+    for model in models:
         for attempt in range(config.MAX_RETRIES):
+            if last_error is not None and on_retry:
+                on_retry()
+            started = time.monotonic()
             try:
                 response = client.models.generate_content(
                     model=model, contents=prompt, config=settings,
@@ -141,18 +147,21 @@ def _ask_api(prompt: str, json_output: bool = False) -> str:
                     raise AIError(_friendly_message(code, e)) from e  # retrying won't help
                 if code == 404:
                     break  # this model is not available -> try the fallback model
+                slow = time.monotonic() - started >= config.REQUEST_TIMEOUT_SECONDS / 2
+                if slow and model != models[-1]:
+                    break
                 if attempt < config.MAX_RETRIES - 1:
                     time.sleep(_retry_wait(e, attempt))
 
     raise AIError(_friendly_message(_error_code(last_error), last_error)) from last_error
 
 
-def _ask(prompt: str) -> str:
+def _ask(prompt: str, on_retry: Callable[[], None] | None = None) -> str:
     """Same prompt -> same saved answer, without a new API call."""
     if prompt in _cache:
         _cache.move_to_end(prompt)
         return _cache[prompt]
-    answer = _ask_api(prompt)  # errors are not saved
+    answer = _ask_api(prompt, on_retry=on_retry)  # errors are not saved
     _cache[prompt] = answer
     while len(_cache) > config.CACHE_SIZE:
         _cache.popitem(last=False)  # forget the oldest one
@@ -226,7 +235,7 @@ def explain_slides(
     )
 
 
-def explain_slides_stream(chunks: list[str]):
+def explain_slides_stream(chunks: list[str], on_retry: Callable[[], None] | None = None):
     """Same as explain_slides, but gives back each part AS SOON AS it is ready
     (a generator). The UI can show part 1 while part 2 is still being written:
 
@@ -246,7 +255,7 @@ def explain_slides_stream(chunks: list[str]):
                 if wait > 0:
                     time.sleep(wait)
             _last_explain_call = time.monotonic()
-        yield _ask(prompt)
+        yield _ask(prompt, on_retry)
 
 
 def make_quiz(chunks: list[str], n: int = 5) -> str:
