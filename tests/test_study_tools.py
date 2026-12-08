@@ -162,3 +162,14 @@ def test_mastery_and_weak_slides():
     answers = [(1, False), (2, True), (1, True), (3, False), (None, False)]
     assert mastery(answers) == {1: (1, 2), 2: (1, 1), 3: (0, 1)}
     assert weak_slides(answers) == [3]
+
+
+def test_slow_failure_goes_to_the_fallback_model(monkeypatch):
+    clock = iter(range(0, 10_000, 100))  # every look at the clock is 100 seconds later
+    monkeypatch.setattr(ai_client.time, "monotonic", lambda: next(clock))
+    fake = FakeClient([FakeAPIError(504), "ok"])
+    ai_client.set_client(fake)
+    retries = []
+    assert ai_client._ask_api("p", on_retry=lambda: retries.append(1)) == "ok"
+    assert fake.models.models_used == ["main-model", "backup-model"]
+    assert retries == [1]
