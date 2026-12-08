@@ -1,0 +1,17 @@
+[theme]
+primaryColor = "#6C5CE7"
+baseRadius = "0.75rem"
+
+[theme.light]
+backgroundColor = "#FBFBFE"
+secondaryBackgroundColor = "#F0EFFA"
+textColor = "#1E1B33"
+
+[theme.dark]
+backgroundColor = "#100F19"
+secondaryBackgroundColor = "#1C1A2B"
+textColor = "#ECEAF8"
+
+[server]
+# keep the same limit as MAX_FILE_MB in backend/config.py
+maxUploadSize = 20

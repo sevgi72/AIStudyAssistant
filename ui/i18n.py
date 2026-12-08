@@ -1,0 +1,157 @@
+"""All interface texts in Azerbaijani and English."""
+import streamlit as st
+
+UI_LANGUAGES = {"az": "Azərbaycanca", "en": "English"}
+ANSWER_LANGUAGES = {"Azerbaijani": "Azərbaycanca", "English": "English"}  # backend name -> label
+
+TEXTS = {
+    # key: (Azerbaijani, English)
+    "tagline": ("İngilisdilli proqramlarda oxuyan tələbələr üçün ikidilli dərs köməkçisi.",
+                "A bilingual study assistant for students who learn in English."),
+    "hero_title": ("Slaydı yüklə. Mövzunu anla. İmtahana hazır ol.",
+                   "Upload slides. Understand them. Be ready for the exam."),
+    "hero_text": ("PDF mühazirəni sadə ingilis və Azərbaycan dilində izaha, testə, flashcard-lara "
+                  "və xülasəyə çevirin.",
+                  "Turn a PDF lecture into simple English + Azerbaijani explanations, quizzes, "
+                  "flashcards and a cheat sheet."),
+    "upload": ("Dərs slaydlarını yükləyin (PDF)", "Upload your lecture slides (PDF)"),
+    "try_sample": ("Nümunə mühazirə ilə sına", "Try it with a sample lecture"),
+    "reading": ("Slaydlar oxunur...", "Reading the slides..."),
+    "privacy": ("Slaydların mətni cavab hazırlamaq üçün Google Gemini API-yə göndərilir.",
+                "Slide text is sent to the Google Gemini API to create the answers."),
+    "no_key": ("`GEMINI_API_KEY` tapılmadı: AI funksiyaları işləməyəcək (axtarış işləyir).",
+               "`GEMINI_API_KEY` is missing: AI features will not work (search still does)."),
+    "document": ("Sənəd", "Document"),
+    "new_document": ("Başqa sənəd yüklə", "Load another document"),
+    "new_document_help": ("Bu sənədin izahları və nəticələri silinəcək.",
+                          "The explanations and results of this document will be cleared."),
+    "interface_language": ("İnterfeys dili", "Interface language"),
+    "truncated": ("Faylda {total} slayd var; yalnız ilk {used} slayd istifadə olunur.",
+                  "The file has {total} slides; only the first {used} are used."),
+
+    "f_explain": ("İkidilli izah", "Bilingual explanation"),
+    "f_explain_d": ("Hər slayd üçün sadə EN və AZ izahı yan-yana.",
+                    "Simple EN and AZ explanation side by side, slide by slide."),
+    "f_quiz": ("Adaptiv test", "Adaptive quiz"),
+    "f_quiz_d": ("Üç çətinlik səviyyəsi və zəif slaydlar üzrə təkrar.",
+                 "Three difficulty levels and practice on your weak slides."),
+    "f_cards": ("Flashcard-lar", "Flashcards"),
+    "f_cards_d": ("İkidilli terminlər, Anki üçün CSV ixracı.",
+                  "Bilingual terms, with CSV export for Anki."),
+    "f_chat": ("Slaydlarla söhbət", "Chat with slides"),
+    "f_chat_d": ("Slayd istinadlı cavablar və davam sualları.",
+                 "Answers with slide sources, and follow-up questions."),
+
+    "stat_slides": ("Slayd", "Slides"),
+    "stat_words": ("Söz", "Words"),
+    "stat_read": ("Oxu vaxtı", "Reading time"),
+    "minutes": ("{n} dəq", "{n} min"),
+    "stat_score": ("Test ortalaması", "Quiz average"),
+
+    "tab_explain": ("📖 İzah", "📖 Explain"),
+    "tab_quiz": ("📝 Test", "📝 Quiz"),
+    "tab_cards": ("🃏 Flashcard", "🃏 Flashcards"),
+    "tab_chat": ("💬 Söhbət", "💬 Chat"),
+    "tab_summary": ("⚡ Xülasə", "⚡ Cheat sheet"),
+    "tab_search": ("🔍 Axtarış", "🔍 Search"),
+    "tab_progress": ("📈 Tərəqqi", "📈 Progress"),
+
+    "slide_range": ("Slayd aralığı", "Slide range"),
+    "range_too_big": ("Bir dəfəyə maksimum {max} slayd seçin.", "Choose at most {max} slides at a time."),
+    "explain_button": ("✨ Slaydları izah et", "✨ Explain the slides"),
+    "view": ("Görünüş", "View"),
+    "view_both": ("EN + AZ", "EN + AZ"),
+    "view_en": ("Yalnız EN", "English only"),
+    "view_az": ("Yalnız AZ", "Azerbaijani only"),
+    "preparing": ("İzah hazırlanır: {done}/{total} hissə hazırdır", "Explaining: {done}/{total} parts ready"),
+    "done": ("İzah tamamlandı.", "The explanation is ready."),
+    "shown_range": ("Slayd {start}–{end}", "Slides {start}–{end}"),
+    "slide": ("Slayd {n}", "Slide {n}"),
+    "original": ("Slaydın orijinal mətni", "Original slide text"),
+    "no_text": ("Bu slaydda mətn yoxdur.", "This slide has no text."),
+    "download_md": ("📥 Qeyd kimi yüklə (.md)", "📥 Download as notes (.md)"),
+    "explain_empty": ("Aralığı seçin və izah düyməsini basın.", "Choose a range and press the explain button."),
+
+    "questions": ("Sual sayı", "Questions"),
+    "difficulty": ("Çətinlik", "Difficulty"),
+    "easy": ("Asan", "Easy"),
+    "medium": ("Orta", "Medium"),
+    "hard": ("Çətin", "Hard"),
+    "create_quiz": ("🎯 Yeni test yarat", "🎯 Create a new quiz"),
+    "creating": ("Suallar hazırlanır...", "Writing the questions..."),
+    "quiz_empty": ("Hələ test yoxdur. Parametrləri seçib yeni test yaradın.",
+                   "No quiz yet. Choose the settings and create one."),
+    "check": ("Cavabları yoxla", "Check my answers"),
+    "score": ("Nəticə: {score} / {total}", "Score: {score} / {total}"),
+    "great": ("Əla nəticə! 🎉", "Great result! 🎉"),
+    "keep_going": ("Yaxşı gedir — səhvlərə bir də baxın.", "Good progress — look at the mistakes once more."),
+    "review_needed": ("Bu mövzunu təkrar etmək lazımdır.", "This topic needs another round."),
+    "skipped": ("Cavab verilməyib", "Not answered"),
+    "your_answer": ("Sizin cavab", "Your answer"),
+    "correct_answer": ("Düzgün cavab", "Correct answer"),
+    "why": ("İzah", "Why"),
+    "retry_wrong": ("🔁 Səhv sualları təkrar et", "🔁 Retry the wrong questions"),
+    "explain_again": ("Slayd {n}-i yenidən izah et", "Explain slide {n} again"),
+    "explaining": ("İzah edilir...", "Explaining..."),
+
+    "card_count": ("Kart sayı", "Number of cards"),
+    "create_cards": ("🃏 Flashcard yarat", "🃏 Create flashcards"),
+    "creating_cards": ("Terminlər seçilir...", "Picking the terms..."),
+    "cards_empty": ("Mühazirənin əsas terminlərindən ikidilli kartlar yaradın.",
+                    "Create bilingual cards from the key terms of the lecture."),
+    "card_progress": ("Öyrənildi: {known} / {total}", "Learned: {known} / {total}"),
+    "flip": ("🔄 Kartı çevir", "🔄 Flip the card"),
+    "know": ("✅ Bilirəm", "✅ I know it"),
+    "again": ("🔁 Yenə göstər", "🔁 Show again"),
+    "all_learned": ("Bütün kartları öyrəndiniz! 🎉", "You learned all the cards! 🎉"),
+    "restart": ("Yenidən başla", "Start over"),
+    "glossary": ("📚 Lüğət (bütün terminlər)", "📚 Glossary (all terms)"),
+    "term": ("Termin", "Term"),
+    "translation": ("Azərbaycanca", "Azerbaijani"),
+    "definition": ("Tərif", "Definition"),
+    "download_csv": ("📥 Anki / Quizlet üçün CSV", "📥 CSV for Anki / Quizlet"),
+
+    "answer_language": ("Cavab dili", "Answer language"),
+    "chat_placeholder": ("Slaydlarla bağlı sual verin...", "Ask about your slides..."),
+    "chat_empty": ("Sual yazın və ya hazır suallardan birini seçin.",
+                   "Write a question or pick a ready one."),
+    "searching": ("Slaydlarda axtarılır...", "Looking through the slides..."),
+    "clear_chat": ("Söhbəti təmizlə", "Clear the chat"),
+    "download_chat": ("📥 Söhbəti yüklə", "📥 Download the chat"),
+    "s1": ("📌 Əsas anlayışlar", "📌 Key concepts"),
+    "s2": ("🔑 Vacib terminlər", "🔑 Important terms"),
+    "s3": ("⚖️ Fərqləri müqayisə et", "⚖️ Compare ideas"),
+
+    "summary_intro": ("İmtahandan əvvəl oxumaq üçün bir səhifəlik xülasə.",
+                      "A one-page summary to read before the exam."),
+    "create_summary": ("⚡ Xülasə yarat", "⚡ Create the cheat sheet"),
+    "creating_summary": ("Xülasə yazılır...", "Writing the cheat sheet..."),
+
+    "search_label": ("Axtarılacaq söz və ya termin", "Word or term to find"),
+    "found": ("**{count}** slaydda tapıldı", "Found on **{count}** slide(s)"),
+    "not_found": ("Bu sözə uyğun slayd tapılmadı.", "No slide contains this."),
+    "matches": ("Slayd {n} · {count} uyğunluq", "Slide {n} · {count} match(es)"),
+    "browse": ("Slaydlara bax", "Browse the slides"),
+
+    "progress_empty": ("Bir test həll edin — burada hansı slaydları bildiyinizi görəcəksiniz.",
+                       "Take a quiz — here you will see which slides you already know."),
+    "quizzes_taken": ("Həll edilən test", "Quizzes taken"),
+    "answered": ("Cavablanan sual", "Questions answered"),
+    "score_history": ("Testlər üzrə nəticə (%)", "Score per quiz (%)"),
+    "mastery_map": ("Slayd üzrə mənimsəmə xəritəsi", "Mastery map by slide"),
+    "legend": ("🟩 80%+ · 🟨 50–79% · 🟥 50%-dən az · ⬜ yoxlanmayıb",
+               "🟩 80%+ · 🟨 50–79% · 🟥 under 50% · ⬜ not tested"),
+    "weak": ("Zəif slaydlar: {slides}", "Weak slides: {slides}"),
+    "no_weak": ("Hazırda zəif slayd yoxdur. 👏", "No weak slides right now. 👏"),
+    "weak_quiz": ("🎯 Zəif slaydlardan test yarat", "🎯 Quiz me on my weak slides"),
+    "weak_quiz_ready": ("Test hazırdır — **Test** bölməsini açın.", "The quiz is ready — open the **Quiz** tab."),
+}
+
+
+def ui_lang() -> str:
+    return st.session_state.get("ui_lang") or "az"
+
+
+def t(key: str, **values) -> str:
+    text = TEXTS[key][0 if ui_lang() == "az" else 1]
+    return text.format(**values) if values else text

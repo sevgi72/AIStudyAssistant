@@ -67,12 +67,11 @@ Rules:
 - If the slides do not contain the answer, say clearly in {language} that the slides do not cover it,
   and then STOP. In this case the answer must have NO source line at all: never write "Source", "Mənbə" or any slide number.
   Do not use outside knowledge.
-  Do not use outside knowledge and do not write a source line.
 - Write formulas as plain text. Never use LaTeX or dollar signs.
 - When you write in Azerbaijani, use these words: array = massiv, cell = xana, row = sətir, column = sütun, table = cədvəl, damage = zərər, partial sum = qismən cəm. Never put a capital letter in the middle of a word.
 - For the source line, use the slide number in the "--- Slide N ---" marker that comes right before the passage you used. Do not guess.
 
-Question: {question}
+{history}Question: {question}
 
 Slides:
 {text}
@@ -80,6 +79,7 @@ Slides:
 
 INTERACTIVE_QUIZ_PROMPT = """You are a university examiner. Using ONLY the lecture slides below,
 write {n} multiple-choice questions in English.
+Difficulty: {difficulty}
 
 Return ONLY a JSON array, with no other text and no code fences:
 [{{"question": "...", "options": ["...", "...", "...", "..."], "answer": 0,
@@ -90,6 +90,54 @@ Rules:
 - "answer" is the position of the correct option (0 to 3).
 - explanation_en is in simple English, explanation_az says the same in standard Azerbaijani.
 - "slide" is the number from the "--- Slide N ---" marker that contains the answer.
+- The options are shuffled later: never write "all of the above", "both A and B", or refer to an option by its letter or position.
+
+Slides:
+{text}
+"""
+
+# Added to QUESTION_PROMPT only when there were earlier questions.
+HISTORY_BLOCK = """Earlier conversation (only to understand a follow-up question; the facts must still come from the slides):
+{conversation}
+
+"""
+
+KEYWORDS_PROMPT = """A student asked a question about lecture slides. The slides are probably in English.
+Write up to 10 English search keywords for this question (technical terms, synonyms).
+Return ONLY the keywords, separated by spaces.
+
+Question: {question}
+"""
+
+FLASHCARD_PROMPT = """You are building study flashcards for students who study in English as a second language.
+Using ONLY the lecture slides below, pick the {n} most important technical terms or concepts.
+
+Return ONLY a JSON array, with no other text and no code fences:
+[{{"term_en": "...", "term_az": "...", "definition_en": "...", "definition_az": "...", "slide": 1}}]
+
+Rules:
+- term_en is the term as the slides write it; term_az is its standard Azerbaijani name.
+- definition_en is one or two sentences in very simple English.
+- definition_az says exactly the same in natural standard Azerbaijani.
+- "slide" is the number from the "--- Slide N ---" marker where the term is explained.
+- No duplicate terms.
+
+Slides:
+{text}
+"""
+
+CHEATSHEET_PROMPT = """Write a one-page exam cheat sheet from the lecture slides below.
+Write it in {language}. If the language is Azerbaijani, use natural standard Azerbaijani and put
+the English term in parentheses next to key technical terms.
+
+Rules:
+- Use ONLY information from the slides.
+- Start directly with the content. No greeting.
+- Use these sections as "###" headings, translated into {language}:
+  Key ideas, Must-know terms, Formulas and steps, Common mistakes.
+  Leave out a section if the slides have nothing for it.
+- Short bullet points only. After each bullet add the slide number in brackets, for example [5].
+- Write formulas as plain text. Never use LaTeX or dollar signs.
 
 Slides:
 {text}

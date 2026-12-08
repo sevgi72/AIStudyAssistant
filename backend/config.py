@@ -27,7 +27,7 @@ def _get_secret(name: str) -> str | None:
 
 def _get_int(name: str, default: int) -> int:
     try:
-        return int(os.getenv(name, default))
+        return int(_get_secret(name) or default)
     except ValueError:
         return default
 
@@ -36,8 +36,9 @@ def get_api_key() -> str | None:
     return _get_secret("GEMINI_API_KEY")
 
 
-MODEL_NAME = "gemini-3.8-flash"
-FALLBACK_MODEL = "gemini-3.5-flash-lite"
+MODEL_NAME = _get_secret("GEMINI_MODEL") or "gemini-3.8-flash"
+# Used automatically when the main model is busy / overloaded
+FALLBACK_MODEL = _get_secret("GEMINI_FALLBACK_MODEL") or "gemini-3.5-flash-lite"
 
 # Limits that protect the free API quota and keep the app fast
 MAX_FILE_MB = _get_int("MAX_FILE_MB", 20)          # biggest PDF we accept
@@ -53,4 +54,7 @@ TEMPERATURE = 0.3        # low = more factual, less creative
 MAX_RETRIES = 3       # tries per model when the API is busy or rate-limited
 REQUEST_TIMEOUT_SECONDS = _get_int("REQUEST_TIMEOUT_SECONDS", 90)  # stop waiting after this
 RETRY_BASE_SECONDS = 2   # waits 2s, then 4s between retries
+MAX_RETRY_WAIT_SECONDS = 30  # never wait longer, even if the API asks for it
+EXPLAIN_PAUSE_SECONDS = _get_int("EXPLAIN_PAUSE_SECONDS", 12)  # min. gap between explain calls (free tier limit)
+CACHE_SIZE = 128             # saved AI answers kept in memory
 FULL_TEXT_LIMIT = _get_int("FULL_TEXT_LIMIT", 40000)  # smaller PDFs are sent whole for Q&A
