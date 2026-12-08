@@ -36,9 +36,8 @@ def get_api_key() -> str | None:
     return _get_secret("GEMINI_API_KEY")
 
 
-MODEL_NAME = _get_secret("GEMINI_MODEL") or "gemini-3.8-flash"
-# Used automatically when the main model is busy / overloaded
-FALLBACK_MODEL = _get_secret("GEMINI_FALLBACK_MODEL") or "gemini-3.5-flash"
+MODEL_NAME = "gemini-3.8-flash"
+FALLBACK_MODEL = "gemini-3.5-flash-lite"
 
 # Limits that protect the free API quota and keep the app fast
 MAX_FILE_MB = _get_int("MAX_FILE_MB", 20)          # biggest PDF we accept
@@ -54,3 +53,4 @@ TEMPERATURE = 0.3        # low = more factual, less creative
 MAX_RETRIES = 3       # tries per model when the API is busy or rate-limited
 REQUEST_TIMEOUT_SECONDS = _get_int("REQUEST_TIMEOUT_SECONDS", 90)  # stop waiting after this
 RETRY_BASE_SECONDS = 2   # waits 2s, then 4s between retries
+FULL_TEXT_LIMIT = _get_int("FULL_TEXT_LIMIT", 40000)  # smaller PDFs are sent whole for Q&A

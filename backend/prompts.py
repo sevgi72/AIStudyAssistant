@@ -77,3 +77,20 @@ Question: {question}
 Slides:
 {text}
 """
+
+INTERACTIVE_QUIZ_PROMPT = """You are a university examiner. Using ONLY the lecture slides below,
+write {n} multiple-choice questions in English.
+
+Return ONLY a JSON array, with no other text and no code fences:
+[{{"question": "...", "options": ["...", "...", "...", "..."], "answer": 0,
+"explanation_en": "...", "explanation_az": "...", "slide": 1}}]
+
+Rules:
+- Exactly 4 different options, only one is correct.
+- "answer" is the position of the correct option (0 to 3).
+- explanation_en is in simple English, explanation_az says the same in standard Azerbaijani.
+- "slide" is the number from the "--- Slide N ---" marker that contains the answer.
+
+Slides:
+{text}
+"""
