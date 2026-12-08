@@ -9,10 +9,17 @@ and hard to prepare for exams from.
 
 ## Solution
 Upload your lecture slides (PDF) and the app:
-1. **Explains the slides you choose** (for example slides 1–10), and shows each part as soon as it is ready: first in simple English, then the same explanation in Azerbaijani,
-   with English terms in parentheses.
-2. **Generates likely exam questions** with answers.
-3. **Answers your questions** about the slides, in English or Azerbaijani, and says which slide the answer comes from.
+1. **Explains the slides you choose** in simple English and in Azerbaijani, side by side, slide by slide,
+   with the original slide text one click away.
+2. **Quizzes you** with multiple-choice questions at three difficulty levels. You can retry the wrong
+   questions or get a new quiz on your weak slides only.
+3. **Makes bilingual flashcards** and a glossary, with CSV export for Anki / Quizlet.
+4. **Chats about the slides** in English or Azerbaijani, understands follow-up questions and shows the source slide.
+5. **Writes a one-page exam cheat sheet.**
+6. **Searches the slides** and **tracks your progress** with a mastery map by slide.
+
+The interface is available in Azerbaijani and English, in light and dark mode. A built-in sample
+lecture lets you try the app without a PDF.
 
 **Who benefits:** university students who study in English as a second language.
 
@@ -29,8 +36,8 @@ PDF upload ──► text extraction (pypdf) ──► chunks with slide numbers
                                               │
               ┌───────────────────────────────┼─────────────────────────┐
               ▼                               ▼                         ▼
-      Explain (each chunk)        Quiz (chunks from start,     Q&A (keyword retrieval
-                                   middle and end)              picks relevant chunks)
+      Explain (each chunk)        Quiz, flashcards,            Q&A (BM25 retrieval
+                                   cheat sheet                  picks relevant chunks)
               └───────────────► Google Gemini API ◄────────────────────┘
                                       │
                                       ▼
@@ -39,10 +46,11 @@ PDF upload ──► text extraction (pypdf) ──► chunks with slide numbers
 
 ## AI implementation
 - **Model:** Google Gemini (`gemini-3.8-flash` by default, free tier via Google AI Studio).
-- **Prompting:** separate prompts for explanation, quiz and Q&A (`backend/prompts.py`).
+- **Prompting:** separate prompts for explanation, quiz, flashcards, cheat sheet and Q&A (`backend/prompts.py`).
   The prompts tell the model to use only the slide content, to reduce made-up answers (hallucinations).
 - **Chunking:** long PDFs are split into pieces of about 6000 characters, and each piece keeps its slide numbers.
-- **Retrieval (light RAG):** for Q&A, the chunks that share the most keywords with the question are sent to the model.
+- **Retrieval (light RAG):** small PDFs are sent whole. For big ones, the question is turned into English
+  keywords and the best chunks are picked with BM25 ranking.
 - **Reliability:** automatic retries with waiting (exponential backoff) when the API is busy or rate-limited,
   and clear error messages for wrong keys, empty or scanned PDFs, and files that are too big.
 
@@ -51,15 +59,19 @@ Python · Streamlit · Google Gemini API (`google-genai`) · pypdf · pytest · 
 
 ## Project structure
 ```
+app.py            Streamlit entry point
+ui/               one file per tab, interface texts (AZ/EN), state, styles, sample lecture
 backend/
   config.py       settings and limits (read from .env / Secrets)
   pdf_reader.py   PDF to text, chunking
   retrieval.py    picks relevant chunks for Q&A
+  study_tools.py  search, mastery tracking, CSV export (no AI)
+  text_utils.py   Azerbaijani-safe text comparison
   prompts.py      prompt templates
-  ai_client.py    Gemini connection: explain_slides, make_quiz, answer_question
-tests/            automatic tests (fake AI, no key needed)
+  ai_client.py    Gemini connection: explain, quiz, flashcards, cheat sheet, Q&A
+.streamlit/       theme
+tests/            automatic tests (fake AI, no key needed), including UI click-through tests
 test_backend.py   manual test with the real AI
-app.py            Streamlit UI
 ```
 
 ## Run it locally

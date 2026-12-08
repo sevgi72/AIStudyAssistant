@@ -37,13 +37,20 @@ def _to_bytes(file) -> bytes:
 
 def _clean(text: str) -> str:
     """Remove extra spaces and empty lines that PDF extraction often adds."""
-    text = text.replace("\x00", "")
+    # broken fonts can give lone surrogates, which crash later when sent or downloaded
+    text = text.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8")
     lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.splitlines()]
     return "\n".join(line for line in lines if line)
 
 
 def read_pdf(file) -> list[str]:
-    """Return a list with the text of each page.
+    """Return a list with the text of each page (at most MAX_PAGES)."""
+    return read_pdf_with_total(file)[0]
+
+
+def read_pdf_with_total(file) -> tuple[list[str], int]:
+    """Return (text of each page, real number of pages in the file). The two differ when
+    the file is longer than MAX_PAGES, so the UI can warn the user.
 
     Raises PdfError with a clear message when the file is too big, not a PDF,
     password-protected, or has no selectable text (scanned images).
@@ -55,7 +62,7 @@ def read_pdf(file) -> list[str]:
     size_mb = len(data) / (1024 * 1024)
     if size_mb > config.MAX_FILE_MB:
         raise PdfError(f"The file is {size_mb:.1f} MB. The maximum is {config.MAX_FILE_MB} MB.")
-    if not data.lstrip()[:5].startswith(b"%PDF"):
+    if b"%PDF" not in data[:1024]:  # the PDF standard allows some bytes before the header
         raise PdfError("This is not a PDF file.")
 
     try:
@@ -88,10 +95,24 @@ def read_pdf(file) -> list[str]:
             "No text found in this PDF. It is probably scanned images. "
             "Please upload a PDF with selectable text."
         )
-    return pages
+    return pages, page_count
 
 
 # ---------- chunking ----------
+
+def _split_long(text: str, size: int) -> list[str]:
+    """Cut a long page into pieces of at most `size`, at a line or word end if possible."""
+    parts = []
+    while len(text) > size:
+        cut = max(text.rfind("\n", 0, size), text.rfind(" ", 0, size))
+        if cut < size // 2:  # no good place to cut
+            cut = size
+        parts.append(text[:cut].rstrip())
+        text = text[cut:].lstrip()
+    if text:
+        parts.append(text)
+    return parts
+
 
 def make_chunks(pages: list[str], max_chars: int | None = None) -> list[str]:
     """Group pages into chunks of at most `max_chars` characters.
@@ -110,9 +131,7 @@ def make_chunks(pages: list[str], max_chars: int | None = None) -> list[str]:
         if len(text) <= max_chars - 50:
             blocks.append(f"--- Slide {number} ---\n{text}")
         else:
-            size = max_chars - 50
-            parts = [text[i:i + size] for i in range(0, len(text), size)]
-            for k, part in enumerate(parts, start=1):
+            for k, part in enumerate(_split_long(text, max_chars - 50), start=1):
                 blocks.append(f"--- Slide {number} (part {k}) ---\n{part}")
 
     chunks: list[str] = []
@@ -143,9 +162,20 @@ def chunks_for_range(pages: list[str], start: int, end: int, max_chars: int | No
     if end - start + 1 > config.MAX_SLIDES_PER_EXPLAIN:
         raise PdfError(f"Please choose at most {config.MAX_SLIDES_PER_EXPLAIN} slides at a time.")
 
-    # Keep original numbering: empty strings before `start` are skipped by make_chunks.
-    selected = [""] * (start - 1) + pages[start - 1:end]
-    chunks = make_chunks(selected, max_chars or config.EXPLAIN_CHUNK_CHARS)
+    size = max_chars or config.EXPLAIN_CHUNK_CHARS
+    chunks = chunks_for_slides(pages, range(start, end + 1), size)
+    # Never lose slides: if there are more pieces than we may send, make the pieces bigger.
+    while max_chars is None and len(chunks) > config.MAX_EXPLAIN_CHUNKS:
+        size = int(size * 1.25) + 1
+        chunks = chunks_for_slides(pages, range(start, end + 1), size)
     if not chunks:
         raise PdfError(f"Slides {start}-{end} have no text.")
     return chunks
+
+
+def chunks_for_slides(pages: list[str], numbers, max_chars: int | None = None) -> list[str]:
+    """Chunks for any set of slide numbers (1-based), keeping the real numbers.
+    Slides that are not chosen are left empty, and make_chunks skips them."""
+    wanted = set(numbers)
+    selected = [text if i in wanted else "" for i, text in enumerate(pages, start=1)]
+    return make_chunks(selected, max_chars)
